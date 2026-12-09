@@ -1,0 +1,97 @@
+
+FLOODCAST - DATASET HANDOFF REPORT
+==================================
+
+1. DATASET OVERVIEW
+
+Training rows: 58448
+Test rows: 2924
+Stations in metadata: 20
+
+Training stations: 16
+Test stations: 4
+
+Training date range:
+2015-01-01 to 2024-12-31
+
+Test date range:
+2023-01-01 to 2024-12-31
+
+
+2. TARGET VARIABLE
+
+Target: discharge_cfs
+Description: Daily peak river discharge
+Unit: Cubic feet per second (CFS)
+Problem type: Continuous regression
+
+
+3. STATION SEPARATION
+
+Training and test station overlap:
+set()
+
+The training and test datasets use disjoint station IDs.
+
+
+4. FILES PROVIDED
+
+train.csv
+- Features and target variable.
+
+test.csv
+- Features only; target excluded.
+
+sample_submission.csv
+- Required submission structure.
+- Discharge values are zero placeholders, NOT predictions.
+
+station_metadata.csv
+- Station names and geographic coordinates.
+
+README.txt
+- Synthetic data provenance information.
+
+
+5. DATA QUALITY
+
+Training missing values: 0
+Test missing values: 0
+
+Training duplicate rows: 0
+Test duplicate rows: 0
+
+Negative discharge values:
+0
+
+
+6. IMPORTANT DATA LIMITATIONS
+
+All generated records are SYNTHETIC.
+
+Station identities, coordinates, weather observations,
+catchment attributes and discharge values are simulated.
+
+These files are intended for development, integration,
+pipeline testing and demonstration only.
+
+They must NOT be represented as verified USGS,
+Open-Meteo or StreamStats observations.
+
+Model performance on these files is NOT evidence of
+real-world flood prediction accuracy.
+
+Replace synthetic data with verified observations
+before real-world prediction claims or deployment.
+
+
+7. HANDOFF STATUS
+
+Dataset schemas: Verified
+Basic data quality: Verified
+Station separation: Verified
+Data provenance: Synthetic
+Real-world validation: Pending
+
+==================================
+END OF REPORT

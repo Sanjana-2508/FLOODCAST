@@ -1,0 +1,22 @@
+{
+    "evaluation": "Held-out catchment next-day comparison",
+    "rows_compared": 168534,
+    "rows_in_original_prediction_file": 168534,
+    "basins_compared": 97,
+    "missing_persistence_rows": 0,
+    "model": {
+        "RMSE_mm_day": 2.049559167671235,
+        "MAE_mm_day": 0.4499973568265406,
+        "R2": 0.7461521501579522,
+        "NSE": 0.7461521501579522
+    },
+    "persistence_baseline": {
+        "RMSE_mm_day": 2.5189262937411137,
+        "MAE_mm_day": 0.5230340465425375,
+        "R2": 0.6165722966408431,
+        "NSE": 0.6165722966408431
+    },
+    "extreme_event_rows": 17046,
+    "extreme_event_model_RMSE_mm_day": 6.240563297683326,
+    "extreme_event_persistence_RMSE_mm_day": 7.695418521484992
+}

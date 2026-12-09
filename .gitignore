@@ -1,0 +1,48 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Frontend dependencies/build output
+node_modules/
+dist/
+build/
+coverage/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# FloodCast datasets, databases, and generated model artifacts
+data/
+team_drop/
+*.sqlite
+*.sqlite3
+*.db
+*.joblib
+*.pkl
+*.parquet
+
+# Logs and temporary files
+*.log
+tmp/
+temp/
+
+# Local backup files
+*.bak
+*.backup
+
+# Local backup files
+*.bak
+*.backup

@@ -1,0 +1,24 @@
+{
+    "model": "HistGradientBoostingRegressor",
+    "validation_method": "GroupShuffleSplit by station_id",
+    "training_stations": 12,
+    "validation_stations": 4,
+    "station_overlap": 0,
+    "overall_rmse_cfs": 1743.7842823674864,
+    "extreme_rmse_cfs": 5184.195743592849,
+    "mae_cfs": 635.4287154992177,
+    "r2_score": 0.5390716219115875,
+    "extreme_event_rows": 1464,
+    "training_rows": 58448,
+    "features": [
+        "precipitation_mm",
+        "temp_max_c",
+        "temp_min_c",
+        "soil_moisture",
+        "drainage_area_sqmi",
+        "mean_elevation_ft",
+        "slope_pct",
+        "forest_cover_pct"
+    ],
+    "data_provenance": "Synthetic development dataset"
+}
