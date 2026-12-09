@@ -100,6 +100,18 @@ def get_india_weather(latitude: float, longitude: float):
         "last_24_hours_mm": (
             rainfall_total(24) if cutoff_index >= 0 else None
         ),
+        "last_6h_mm": (
+            rainfall_total(6) if cutoff_index >= 0 else None
+        ),
+        "last_24h_mm": (
+            rainfall_total(24) if cutoff_index >= 0 else None
+        ),
+    }
+
+    hourly_available = bool(hourly_times and rainfall_values)
+    accumulation_aliases = {
+        "last_6h_mm": rainfall_accumulation["last_6_hours_mm"],
+        "last_24h_mm": rainfall_accumulation["last_24_hours_mm"],
     }
 
     return {
@@ -111,12 +123,18 @@ def get_india_weather(latitude: float, longitude: float):
         "source": "Open-Meteo",
         "source_url": OPEN_METEO_URL,
         "fetched_at": datetime.now(timezone.utc).isoformat(),
+        "data_type": "provider_modelled_weather",
+        "freshness": "available_forecast" if hourly_available else "unavailable",
+        "availability": "available" if hourly_available else "unavailable",
         "data_classification": {
             "current": "Provider modelled current conditions; not a local station observation",
             "hourly": "Historical and forecast weather estimates",
         },
         "current": data.get("current"),
         "rainfall_accumulation": rainfall_accumulation,
+        "rainfall_accumulation_aliases": accumulation_aliases,
+        # Compatibility fields for existing frontend API type names.
+        **accumulation_aliases,
         "hourly": data.get("hourly"),
         "hourly_units": data.get("hourly_units"),
     }

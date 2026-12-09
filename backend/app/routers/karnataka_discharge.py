@@ -6,6 +6,7 @@ from ..services.karnataka_discharge_service import (
     get_discharge_summary,
     get_discharge_stations,
     get_discharge_station,
+    get_discharge_station_status,
     get_discharge_observations,
     get_discharge_conflicts,
 )
@@ -47,8 +48,19 @@ def discharge_station_details(station_id: str):
             status_code=404,
             detail="Discharge station not found.",
         )
-
-    return station
+    status = get_discharge_station_status(station_id)
+    return {
+        **station,
+        "data_type": status["data_type"],
+        "freshness": status["freshness"],
+        "live_data": status["live_data"],
+        "latest_observation": status["latest_observation"],
+        "availability": "station_metadata_available",
+        "station_metadata": status["station_metadata"],
+        "observation_availability": status["observation_availability"],
+        "stale_after_days": status["stale_after_days"],
+        "stale_rule": status["stale_rule"],
+    }
 
 @router.get("/stations/{station_id:path}/weather")
 def discharge_station_weather(station_id: str):

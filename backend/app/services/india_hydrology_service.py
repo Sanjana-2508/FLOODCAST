@@ -1,11 +1,12 @@
 
 import sqlite3
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import params
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
+STALE_AFTER_DAYS = 30
 
 DATABASE = (
     PROJECT_ROOT
@@ -25,6 +26,46 @@ def get_connection():
     connection = sqlite3.connect(DATABASE)
     connection.row_factory = sqlite3.Row
     return connection
+
+
+def parse_observation_timestamp(timestamp):
+    if not timestamp:
+        return None
+
+    try:
+        parsed = datetime.fromisoformat(
+            str(timestamp).replace("Z", "+00:00")
+        )
+    except (TypeError, ValueError):
+        return None
+
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+
+    return parsed.astimezone(timezone.utc)
+
+
+def get_historical_data_status(latest_timestamp):
+    """Historical records are stale after 30 calendar days since latest observation."""
+    parsed = parse_observation_timestamp(latest_timestamp)
+
+    if parsed is None:
+        return {
+            "data_type": "historical_observation",
+            "freshness": "unavailable",
+            "live_data": False,
+            "latest_observation": None,
+        }
+
+    cutoff = datetime.now(timezone.utc) - timedelta(days=STALE_AFTER_DAYS)
+    freshness = "stale" if parsed < cutoff else "fresh"
+
+    return {
+        "data_type": "historical_observation",
+        "freshness": freshness,
+        "live_data": False,
+        "latest_observation": parsed.isoformat(),
+    }
 
 
 def get_all_indian_stations(state=None, river=None):
@@ -100,11 +141,24 @@ def get_station_observations(
             query, params
         ).fetchall()
 
+        latest_row = connection.execute("""
+            SELECT MAX(timestamp)
+            FROM observations
+            WHERE station_id = ?
+        """, (station_id,)).fetchone()
+        data_status = get_historical_data_status(latest_row[0])
+
         return {
             "total_records": total,
             "limit": limit,
             "offset": offset,
             "observations": [dict(row) for row in rows],
+            "data_type": data_status["data_type"],
+            "freshness": data_status["freshness"],
+            "live_data": data_status["live_data"],
+            "latest_observation": data_status["latest_observation"],
+            "stale_after_days": STALE_AFTER_DAYS,
+            "stale_rule": "stale when latest observation timestamp is older than 30 calendar days",
         }
 
 
@@ -132,16 +186,37 @@ def get_india_data_summary():
             ORDER BY state
         """).fetchall()
 
+        first_timestamp, last_timestamp = connection.execute("""
+            SELECT MIN(timestamp), MAX(timestamp)
+            FROM observations
+        """).fetchone()
+        data_status = get_historical_data_status(last_timestamp)
+
         return {
             "dataset": "CWC Cauvery River Water Level Telemetry",
             "agency": "Central Water Commission",
             "period": "2021-2025",
+            "actual_period": {
+                "start": first_timestamp,
+                "end": last_timestamp,
+            },
+            # Preserved compatibility label; actual range is in actual_period.start/end.
+            "dataset_period": "2021-2025",
+            "dataset_period_note": (
+                "Legacy compatibility label; the actual observed range is in "
+                "actual_period.start and actual_period.end."
+            ),
             "data_type": "Historical hourly water-level telemetry",
+            "observation_type": "historical_observation",
+            "freshness": data_status["freshness"],
+            "live_data": data_status["live_data"],
+            "latest_observation": data_status["latest_observation"],
+            "stale_after_days": STALE_AFTER_DAYS,
+            "stale_rule": "stale when latest observation timestamp is older than 30 calendar days",
             "stations": stations,
             "observations": observations,
             "state_coverage": [dict(row) for row in states],
             "quality_summary": [dict(row) for row in quality],
-            "live_data": False,
             "prediction_supported": False,
         }
 

@@ -1,8 +1,9 @@
-﻿import sqlite3
-from datetime import date, timedelta
+import sqlite3
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
+STALE_AFTER_DAYS = 30
 DATABASE = (
     PROJECT_ROOT
     / "data"
@@ -21,6 +22,43 @@ def get_connection():
     connection = sqlite3.connect(DATABASE)
     connection.row_factory = sqlite3.Row
     return connection
+
+
+def parse_observation_timestamp(timestamp):
+    if not timestamp:
+        return None
+
+    try:
+        parsed = datetime.fromisoformat(str(timestamp).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+
+    return parsed.astimezone(timezone.utc)
+
+
+def get_historical_data_status(latest_timestamp):
+    """Historical records are stale after 30 calendar days since latest observation."""
+    parsed = parse_observation_timestamp(latest_timestamp)
+
+    if parsed is None:
+        return {
+            "data_type": "historical_observation",
+            "freshness": "unavailable",
+            "live_data": False,
+            "latest_observation": None,
+        }
+
+    cutoff = datetime.now(timezone.utc) - timedelta(days=STALE_AFTER_DAYS)
+
+    return {
+        "data_type": "historical_observation",
+        "freshness": "stale" if parsed < cutoff else "fresh",
+        "live_data": False,
+        "latest_observation": parsed.isoformat(),
+    }
 
 
 def get_discharge_summary():
@@ -58,6 +96,8 @@ def get_discharge_summary():
             ORDER BY quality_flag
         """).fetchall()
 
+        data_status = get_historical_data_status(last_timestamp)
+
         return {
             "dataset": "Karnataka Water Department River Discharge Telemetry",
             "agency": "Karnataka Water Department",
@@ -80,7 +120,12 @@ def get_discharge_summary():
             "quality_summary": [
                 dict(row) for row in quality
             ],
-            "live_data": False,
+            "data_type": data_status["data_type"],
+            "freshness": data_status["freshness"],
+            "live_data": data_status["live_data"],
+            "latest_observation": data_status["latest_observation"],
+            "stale_after_days": STALE_AFTER_DAYS,
+            "stale_rule": "stale when latest observation timestamp is older than 30 calendar days",
             "prediction_supported": False,
             "sampling": "Mixed and irregular intervals; original timestamps preserved",
         }
@@ -113,6 +158,42 @@ def get_discharge_station(station_id):
         """, (station_id,)).fetchone()
 
         return dict(row) if row else None
+
+
+def get_discharge_station_status(station_id):
+    """Metadata availability and observation freshness are reported separately."""
+    station = get_discharge_station(station_id)
+
+    if station is None:
+        return {
+            "station_metadata": "unavailable",
+            "observation_availability": "unavailable",
+            "data_type": "historical_observation",
+            "freshness": "unavailable",
+            "live_data": False,
+            "latest_observation": None,
+            "stale_after_days": STALE_AFTER_DAYS,
+            "stale_rule": "stale when latest observation timestamp is older than 30 calendar days",
+        }
+
+    with get_connection() as connection:
+        latest_row = connection.execute("""
+            SELECT MAX(timestamp)
+            FROM observations
+            WHERE station_id = ?
+        """, (station_id,)).fetchone()
+
+    data_status = get_historical_data_status(latest_row[0])
+
+    return {
+        "station_metadata": "available",
+        "observation_availability": (
+            "available" if latest_row[0] else "unavailable"
+        ),
+        **data_status,
+        "stale_after_days": STALE_AFTER_DAYS,
+        "stale_rule": "stale when latest observation timestamp is older than 30 calendar days",
+    }
 
 
 def get_discharge_observations(
@@ -158,11 +239,24 @@ def get_discharge_observations(
 
         rows = connection.execute(query, params).fetchall()
 
+        latest_row = connection.execute("""
+            SELECT MAX(timestamp)
+            FROM observations
+            WHERE station_id = ?
+        """, (station_id,)).fetchone()
+        data_status = get_historical_data_status(latest_row[0])
+
         return {
             "total_records": total,
             "limit": limit,
             "offset": offset,
             "observations": [dict(row) for row in rows],
+            "data_type": data_status["data_type"],
+            "freshness": data_status["freshness"],
+            "live_data": data_status["live_data"],
+            "latest_observation": data_status["latest_observation"],
+            "stale_after_days": STALE_AFTER_DAYS,
+            "stale_rule": "stale when latest observation timestamp is older than 30 calendar days",
         }
 
 
