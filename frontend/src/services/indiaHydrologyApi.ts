@@ -140,6 +140,17 @@ Promise<IndiaMonitoringStation[]> {
 export interface IndiaObservation {
   timestamp: string
   quality_flag: string | null
+  reading_status?: (
+    | 'finite_unverified'
+    | 'negative_review'
+    | 'extreme_negative_review'
+    | 'missing_nonfinite'
+    | 'non_numeric_review'
+    | 'unknown'
+  ) | null
+  measurement_convention?: 'unknown' | null
+  measurement_convention_status?: 'unverified' | null
+  validated_for_flood_decisions?: boolean | null
 
   // CWC fields
   source_row?: number
@@ -240,6 +251,10 @@ export interface StationMonitoringResponse {
       numeric_reading: number | null
       raw_reading: string | null
       quality_flag: string | null
+      reading_status?: IndiaObservation['reading_status']
+      measurement_convention?: IndiaObservation['measurement_convention']
+      measurement_convention_status?: IndiaObservation['measurement_convention_status']
+      validated_for_flood_decisions?: boolean | null
     } | null
   }
   weather: {

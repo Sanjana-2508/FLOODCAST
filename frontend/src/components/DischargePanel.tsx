@@ -72,11 +72,11 @@ function DischargePanel() {
           </div>
 
           <h2 style={{ fontSize: '18px', margin: '9px 0 5px' }}>
-            River discharge analytics
+            Illustrative river discharge demo
           </h2>
 
           <p style={{ color: '#82968c', fontSize: '11px', margin: 0 }}>
-            Illustrative 7-day discharge dataset
+            DEMO ONLY · Not CWC telemetry or Karnataka gauge monitoring
           </p>
         </div>
 
@@ -107,17 +107,17 @@ function DischargePanel() {
         {[
           {
             label: 'AVERAGE FLOW',
-            value: `${average} m³/s`,
+            value: `${average} m³/s · demo`,
             icon: Activity,
           },
           {
             label: 'PEAK FLOW',
-            value: `${peak.value} m³/s`,
+            value: `${peak.value} m³/s · demo`,
             icon: TrendingUp,
           },
           {
             label: 'LATEST FLOW',
-            value: `${dischargeData[dischargeData.length - 1].value} m³/s`,
+            value: `${dischargeData[dischargeData.length - 1].value} m³/s · demo`,
             icon: Gauge,
           },
         ].map((item) => {
@@ -282,7 +282,7 @@ function DischargePanel() {
               marginTop: '6px',
             }}
           >
-            {peak.value} m³/s
+            {peak.value} m³/s · demo
           </strong>
 
           <small style={{ color: '#82968c' }}>

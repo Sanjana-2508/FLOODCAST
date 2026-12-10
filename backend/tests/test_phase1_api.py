@@ -1,4 +1,5 @@
 import unittest
+import math
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
@@ -10,9 +11,13 @@ from app.main import app
 from app.routers.predictions import get_predictions
 from app.services.india_hydrology_service import (
     STALE_AFTER_DAYS,
+    classify_cwc_reading,
+    get_all_indian_stations,
+    get_latest_station_observation,
     get_historical_data_status,
     get_india_data_summary,
 )
+from app.services.india_monitoring_service import get_station_monitoring
 from app.services.india_weather_service import get_india_weather
 from app.services.karnataka_discharge_service import (
     get_discharge_summary,
@@ -21,6 +26,203 @@ from app.services.karnataka_discharge_service import (
 
 
 class Phase1StatusTests(unittest.TestCase):
+    def test_cwc_quality_status_mapping(self):
+        cases = [
+            (745.12, "FINITE_UNVERIFIED", "finite_unverified"),
+            (None, "FINITE_UNVERIFIED", "unknown"),
+            (float("nan"), "FINITE_UNVERIFIED", "unknown"),
+            (float("inf"), "FINITE_UNVERIFIED", "unknown"),
+            (float("-inf"), "FINITE_UNVERIFIED", "unknown"),
+            ("not-a-number", "FINITE_UNVERIFIED", "unknown"),
+            (-1.25, "NEGATIVE_REVIEW", "negative_review"),
+            (-1001.0, "EXTREME_NEGATIVE_REVIEW", "extreme_negative_review"),
+            (None, "MISSING_NONFINITE", "missing_nonfinite"),
+            (None, "NON_NUMERIC_REVIEW", "non_numeric_review"),
+            (745.12, "UNKNOWN", "unknown"),
+            (745.12, None, "unknown"),
+            (745.12, "NEGATIVE_REVIEW", "unknown"),
+            (-1.25, "FINITE_UNVERIFIED", "unknown"),
+            (745.12, "MISSING_NONFINITE", "unknown"),
+            (745.12, "NON_NUMERIC_REVIEW", "unknown"),
+        ]
+
+        for numeric_reading, quality_flag, expected_status in cases:
+            metadata = classify_cwc_reading(
+                raw_reading=str(numeric_reading),
+                numeric_reading=numeric_reading,
+                quality_flag=quality_flag,
+            )
+            self.assertEqual(metadata["reading_status"], expected_status)
+            self.assertEqual(metadata["measurement_convention"], "unknown")
+            self.assertEqual(
+                metadata["measurement_convention_status"],
+                "unverified",
+            )
+            self.assertFalse(
+                metadata["validated_for_flood_decisions"]
+            )
+
+    def test_latest_positive_finite_reading_is_unverified(self):
+        stations = get_all_indian_stations()
+        qualifying = []
+
+        for station in stations:
+            observation = get_latest_station_observation(
+                station["station_id"]
+            )
+            if observation is None:
+                continue
+
+            numeric = observation.get("numeric_reading")
+            if (
+                isinstance(numeric, (int, float))
+                and math.isfinite(float(numeric))
+                and float(numeric) >= 0
+                and observation.get("quality_flag") == "FINITE_UNVERIFIED"
+            ):
+                qualifying.append((station["station_id"], observation))
+
+        self.assertTrue(
+            qualifying,
+            "Expected at least one positive finite FINITE_UNVERIFIED "
+            "latest CWC observation in the test database.",
+        )
+
+        station_id, observation = qualifying[0]
+        self.assertIsNotNone(observation["numeric_reading"])
+        self.assertGreaterEqual(observation["numeric_reading"], 0)
+        self.assertEqual(
+            observation["reading_status"],
+            "finite_unverified",
+        )
+        self.assertEqual(
+            observation["measurement_convention"],
+            "unknown",
+        )
+        self.assertEqual(
+            observation["measurement_convention_status"],
+            "unverified",
+        )
+        self.assertFalse(
+            observation["validated_for_flood_decisions"]
+        )
+
+    def test_cwc_observation_endpoint_preserves_fields_and_adds_metadata(self):
+        stations = get_all_indian_stations()
+        cwc_station = next(
+            (
+                station for station in stations
+                if station["station_id"]
+            ),
+            None,
+        )
+        self.assertIsNotNone(cwc_station)
+
+        client = TestClient(app)
+        response = client.get(
+            "/api/india/stations/"
+            f"{cwc_station['station_id']}/observations?limit=1"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertIn("observations", payload)
+        self.assertIn("station_id", payload)
+        self.assertIn("data_source", payload)
+        self.assertIn("total_records", payload)
+        self.assertEqual(
+            payload["measurement_convention"],
+            "unknown",
+        )
+        self.assertEqual(
+            payload["measurement_convention_status"],
+            "unverified",
+        )
+        self.assertFalse(
+            payload["validated_for_flood_decisions"]
+        )
+
+        if payload["observations"]:
+            observation = payload["observations"][0]
+            for field in (
+                "source_row",
+                "station_id",
+                "timestamp",
+                "raw_reading",
+                "numeric_reading",
+                "quality_flag",
+            ):
+                self.assertIn(field, observation)
+            self.assertIn(
+                observation["reading_status"],
+                {
+                    "finite_unverified",
+                    "negative_review",
+                    "extreme_negative_review",
+                    "missing_nonfinite",
+                    "non_numeric_review",
+                    "unknown",
+                },
+            )
+            self.assertFalse(
+                observation["validated_for_flood_decisions"]
+            )
+
+    @patch(
+        "app.services.india_monitoring_service.get_india_weather",
+        return_value={
+            "source": "Open-Meteo",
+            "current": {},
+            "rainfall_accumulation": {},
+        },
+    )
+    def test_cwc_monitoring_preserves_nested_structure(self, _mock_weather):
+        stations = get_all_indian_stations()
+        cwc_station = next(
+            (
+                station for station in stations
+                if station["station_id"]
+            ),
+            None,
+        )
+        self.assertIsNotNone(cwc_station)
+
+        result = get_station_monitoring(cwc_station["station_id"])
+        self.assertIsNotNone(result)
+        self.assertIn("station", result)
+        self.assertIn("river_observation", result)
+        self.assertIn("weather", result)
+        river = result["river_observation"]
+        self.assertIn("source", river)
+        self.assertIn("classification", river)
+        self.assertIn("observation", river)
+        self.assertEqual(
+            river["measurement_convention"],
+            "unknown",
+        )
+        self.assertEqual(
+            river["measurement_convention_status"],
+            "unverified",
+        )
+        self.assertFalse(
+            river["validated_for_flood_decisions"]
+        )
+        if river["observation"] is not None:
+            observation = river["observation"]
+            self.assertIn("reading_status", observation)
+            self.assertIn("measurement_convention", observation)
+            self.assertIn(
+                "measurement_convention_status",
+                observation,
+            )
+            self.assertIn(
+                "validated_for_flood_decisions",
+                observation,
+            )
+            self.assertFalse(
+                observation["validated_for_flood_decisions"]
+            )
+
     def test_historical_status_distinguishes_fresh_stale_and_unavailable(self):
         now = datetime.now(timezone.utc)
         fresh = get_historical_data_status(

@@ -1,5 +1,6 @@
 
 import sqlite3
+import math
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -15,6 +16,116 @@ DATABASE = (
     / "india"
     / "cwc_india.sqlite3"
 )
+
+
+def classify_cwc_reading(
+    raw_reading=None,
+    numeric_reading=None,
+    quality_flag=None,
+):
+    """Classify CWC provider text without inferring a measurement convention."""
+    flag = (
+        str(quality_flag).strip().upper()
+        if quality_flag is not None
+        else ""
+    )
+
+    numeric = None
+    if isinstance(numeric_reading, (int, float)):
+        numeric = float(numeric_reading)
+        if not math.isfinite(numeric):
+            numeric = None
+    else:
+        if numeric_reading is not None:
+            try:
+                parsed = float(numeric_reading)
+                if math.isfinite(parsed):
+                    numeric = parsed
+            except (TypeError, ValueError):
+                pass
+
+    raw_numeric = None
+    if raw_reading is not None:
+        try:
+            parsed_raw = float(raw_reading)
+            if math.isfinite(parsed_raw):
+                raw_numeric = parsed_raw
+        except (TypeError, ValueError):
+            pass
+
+    raw_matches_numeric = (
+        raw_numeric is None
+        or numeric is None
+        or raw_numeric == numeric
+    )
+
+    if flag == "FINITE_UNVERIFIED":
+        reading_status = (
+            "finite_unverified"
+            if (
+                numeric is not None
+                and numeric >= 0
+                and raw_numeric is not None
+                and raw_numeric == numeric
+            )
+            else "unknown"
+        )
+    elif flag == "NEGATIVE_REVIEW":
+        reading_status = (
+            "negative_review"
+            if (
+                numeric is not None
+                and numeric < 0
+                and raw_numeric is not None
+                and raw_numeric == numeric
+            )
+            else "unknown"
+        )
+    elif flag == "EXTREME_NEGATIVE_REVIEW":
+        reading_status = (
+            "extreme_negative_review"
+            if (
+                numeric is not None
+                and numeric < 0
+                and raw_numeric is not None
+                and raw_numeric == numeric
+            )
+            else "unknown"
+        )
+    elif flag == "MISSING_NONFINITE":
+        reading_status = (
+            "missing_nonfinite"
+            if numeric is None and raw_numeric is None
+            else "unknown"
+        )
+    elif flag == "NON_NUMERIC_REVIEW":
+        reading_status = (
+            "non_numeric_review"
+            if numeric is None and raw_numeric is None
+            else "unknown"
+        )
+    else:
+        reading_status = "unknown"
+
+    return {
+        "reading_status": reading_status,
+        "measurement_convention": "unknown",
+        "measurement_convention_status": "unverified",
+        "validated_for_flood_decisions": False,
+    }
+
+
+def enrich_cwc_observation(observation):
+    if not observation:
+        return None
+
+    enriched = dict(observation)
+    enriched.update(classify_cwc_reading(
+        raw_reading=enriched.get("raw_reading"),
+        numeric_reading=enriched.get("numeric_reading"),
+        quality_flag=enriched.get("quality_flag"),
+    ))
+    return enriched
 
 
 def get_connection():
@@ -140,6 +251,10 @@ def get_station_observations(
         rows = connection.execute(
             query, params
         ).fetchall()
+        observations = [
+            enrich_cwc_observation(dict(row))
+            for row in rows
+        ]
 
         latest_row = connection.execute("""
             SELECT MAX(timestamp)
@@ -152,7 +267,7 @@ def get_station_observations(
             "total_records": total,
             "limit": limit,
             "offset": offset,
-            "observations": [dict(row) for row in rows],
+            "observations": observations,
             "data_type": data_status["data_type"],
             "freshness": data_status["freshness"],
             "live_data": data_status["live_data"],
@@ -240,4 +355,4 @@ def get_latest_station_observation(station_id):
             (station_id,),
         ).fetchone()
 
-        return dict(row) if row else None
+        return enrich_cwc_observation(dict(row) if row else None)

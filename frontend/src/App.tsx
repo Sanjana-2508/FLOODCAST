@@ -60,6 +60,38 @@ interface SearchResult {
   lon: string
 }
 
+function getCwcReadingLabel(observation: {
+  quality_flag: string | null
+  reading_status?: string | null
+} | null) {
+  if (!observation) return 'Quality not verified'
+
+  const status =
+    observation.reading_status ??
+    (observation.quality_flag === 'FINITE_UNVERIFIED'
+      ? 'finite_unverified'
+      : observation.quality_flag === 'NEGATIVE_REVIEW'
+        ? 'negative_review'
+        : observation.quality_flag === 'EXTREME_NEGATIVE_REVIEW'
+          ? 'extreme_negative_review'
+          : observation.quality_flag === 'MISSING_NONFINITE'
+            ? 'missing_nonfinite'
+            : observation.quality_flag === 'NON_NUMERIC_REVIEW'
+              ? 'non_numeric_review'
+              : 'unknown')
+
+  if (status === 'finite_unverified') {
+    return 'Measurement convention unverified'
+  }
+  if (status === 'negative_review' || status === 'extreme_negative_review') {
+    return 'Review required'
+  }
+  if (status === 'missing_nonfinite' || status === 'non_numeric_review') {
+    return 'Unavailable'
+  }
+  return 'Quality not verified'
+}
+
 function formatCoordinate(
   value: number,
   type: 'latitude' | 'longitude',
@@ -615,20 +647,24 @@ function Dashboard({
             <Waves size={18} />
           </div>
 
-          <strong>
+          <strong style={activeStation?.stationId.startsWith('CWC:') ? { color: '#e6bd75' } : undefined}>
             {stationMonitoring?.river_observation.observation?.numeric_reading != null
               ? stationMonitoring.river_observation.observation.numeric_reading.toFixed(2)
               : stationMonitoring?.river_observation.observation?.raw_reading || 'NO READING'}
           </strong>
 
           <small>
-            {activeStation
+            {activeStation?.stationId.startsWith('CWC:')
               ? stationMonitoring?.river_observation.observation
-                ? `${activeStation.name} · ${stationMonitoring.river_observation.classification}`
-                : activeStation.stationId.startsWith('KWD:')
-                  ? `${activeStation.name} · Historical data only`
-                  : 'No observation available for this station'
-              : 'Select a river monitoring station'}
+                ? `${activeStation.name} · ${getCwcReadingLabel(
+                    stationMonitoring.river_observation.observation,
+                  )} · Not validated for flood decisions`
+                : 'No observation available for this station'
+              : activeStation?.stationId.startsWith('KWD:')
+                ? `${activeStation.name} · Historical discharge data only`
+                : activeStation
+                  ? 'No observation available for this station'
+                  : 'Select a river monitoring station'}
           </small>
         </article>
 
@@ -978,6 +1014,25 @@ function Dashboard({
                       </div>
 
                       <div className="coordinate-row">
+                        <span>READING QUALITY</span>
+                        <strong style={{ color: '#e6bd75' }}>
+                          {getCwcReadingLabel(
+                            stationMonitoring.river_observation.observation,
+                          )}
+                        </strong>
+                      </div>
+
+                      {stationMonitoring.river_observation.observation
+                        ?.quality_flag && (
+                        <div className="coordinate-row">
+                          <span>RAW QUALITY FLAG</span>
+                          <strong style={{ color: '#82968c' }}>
+                            {stationMonitoring.river_observation.observation.quality_flag}
+                          </strong>
+                        </div>
+                      )}
+
+                      <div className="coordinate-row">
                         <span>RECORD DATE</span>
                         <strong>
                           {stationMonitoring.river_observation.observation
@@ -1018,13 +1073,14 @@ function Dashboard({
                       </div>
 
                       <p style={{
-                        color: '#82968C',
+                        color: '#e6bd75',
                         fontSize: '10px',
                         lineHeight: 1.5,
                         marginTop: '12px',
                       }}>
                         Historical CWC river observation; weather values are
                         provider-modelled estimates, not live station telemetry.
+                        Reading values are not validated for operational flood decisions.
                       </p>
                     </>
                   )}

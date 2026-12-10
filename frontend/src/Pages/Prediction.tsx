@@ -253,11 +253,40 @@ function Prediction({ onBack, initialStation = '' }: PredictionProps) {
   }
 
   function qualityColor(flag: string | null) {
-    if (!flag) return '#a9bbb0'
+    if (!flag) return '#e6bd75'
     if (flag.includes('REVIEW')) return '#e6bd75'
     if (flag.includes('UNVERIFIED')) return '#e6bd75'
-    if (flag.includes('POSITIVE')) return '#00ff9d'
-    return '#a9bbb0'
+    if (flag.includes('POSITIVE')) return '#e6bd75'
+    return '#e6bd75'
+  }
+
+  function readingStatusLabel(observation: IndiaObservation) {
+    const status =
+      observation.reading_status ??
+      (observation.quality_flag === 'FINITE_UNVERIFIED'
+        ? 'finite_unverified'
+        : observation.quality_flag === 'NEGATIVE_REVIEW'
+          ? 'negative_review'
+          : observation.quality_flag === 'EXTREME_NEGATIVE_REVIEW'
+            ? 'extreme_negative_review'
+            : observation.quality_flag === 'MISSING_NONFINITE'
+              ? 'missing_nonfinite'
+              : observation.quality_flag === 'NON_NUMERIC_REVIEW'
+                ? 'non_numeric_review'
+                : 'unknown')
+
+    switch (status) {
+      case 'finite_unverified':
+        return 'Measurement convention unverified'
+      case 'negative_review':
+      case 'extreme_negative_review':
+        return 'Review required'
+      case 'missing_nonfinite':
+      case 'non_numeric_review':
+        return 'Unavailable'
+      default:
+        return 'Quality not verified'
+    }
   }
 
   const inputStyle: CSSProperties = {
@@ -290,8 +319,8 @@ function Prediction({ onBack, initialStation = '' }: PredictionProps) {
 
   const sourceName =
     selectedStation?.source === 'CWC'
-      ? 'Central Water Commission'
-      : 'Karnataka Water Department'
+      ? 'Central Water Commission · historical river water level'
+      : 'Karnataka Water Department · historical river discharge'
 
   const measurementName =
     selectedStation?.measurementType === 'WATER_LEVEL'
@@ -483,6 +512,24 @@ function Prediction({ onBack, initialStation = '' }: PredictionProps) {
               onChange={(event) => setSearch(event.target.value)}
             />
           </div>
+
+          {selectedStation?.source === 'CWC' && (
+            <div
+              style={{
+                marginBottom: '14px',
+                padding: '12px',
+                borderRadius: '8px',
+                border: '1px solid rgba(230,189,117,0.22)',
+                background: 'rgba(230,189,117,0.07)',
+                color: '#e6bd75',
+                fontSize: '11px',
+                lineHeight: 1.6,
+              }}
+            >
+              CWC readings are historical and measurement conventions are unverified.
+              They are not validated for operational flood decisions.
+            </div>
+          )}
 
           <div
             style={{
@@ -885,7 +932,7 @@ function Prediction({ onBack, initialStation = '' }: PredictionProps) {
                         {formatTimestamp(observation.timestamp)}
                       </td>
 
-                      <td style={{ padding: '13px', color: '#00ff9d', fontWeight: 700 }}>
+                      <td style={{ padding: '13px', color: '#e6bd75', fontWeight: 700 }}>
                         {formatReading(observation)}
                       </td>
 
@@ -894,10 +941,25 @@ function Prediction({ onBack, initialStation = '' }: PredictionProps) {
                           style={{
                             color: qualityColor(observation.quality_flag),
                             fontWeight: 700,
+                            display: 'block',
                           }}
                         >
-                          {observation.quality_flag || 'UNSPECIFIED'}
+                          {readingStatusLabel(observation)}
                         </span>
+                        {selectedStation?.source === 'CWC' &&
+                          observation.quality_flag && (
+                            <span
+                              style={{
+                                display: 'block',
+                                marginTop: '4px',
+                                color: '#82968c',
+                                fontSize: '9px',
+                                fontWeight: 500,
+                              }}
+                            >
+                              {observation.quality_flag}
+                            </span>
+                          )}
                       </td>
 
                       <td style={{ padding: '13px', color: '#a9bbb0' }}>

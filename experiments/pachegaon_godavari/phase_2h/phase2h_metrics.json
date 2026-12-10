@@ -1,0 +1,353 @@
+{
+  "station": "Pachegaon",
+  "input": "data\\processed\\india\\cwc_godavari_observations.csv",
+  "phase": "2H",
+  "fixed_comparison_baseline": "experiments\\pachegaon_godavari\\pachegaon_metrics.json",
+  "policy": "Past-observation-only candidates; hyperparameters selected by validation MAE; test set used only for the selected candidate's final evaluation.",
+  "horizons": {
+    "1h": {
+      "horizon": "1h",
+      "horizon_minutes": 60,
+      "pair_count": 29166,
+      "eligible_source_rows": 32584,
+      "split": {
+        "train_bounds": [
+          "2021-01-01T01:00:00",
+          "2024-03-17T00:30:00"
+        ],
+        "validation_bounds": [
+          "2024-03-17T01:30:00",
+          "2024-11-27T13:30:00"
+        ],
+        "test_bounds": [
+          "2024-11-27T13:30:00",
+          "2025-12-23T06:30:00"
+        ],
+        "train_count": 20415,
+        "validation_count": 4374,
+        "test_count": 4376
+      },
+      "hyperparameter_selection": {
+        "criterion": "minimum validation MAE",
+        "validation_mae_m": 0.3577370827617717,
+        "validation_results": [
+          {
+            "candidate": "recent_median_change_6",
+            "validation_mae_m": 0.3577370827617717
+          },
+          {
+            "candidate": "recent_median_change_24",
+            "validation_mae_m": 0.3582784636488321
+          },
+          {
+            "candidate": "recent_median_change_72",
+            "validation_mae_m": 0.3580341792409676
+          },
+          {
+            "candidate": "robust_trend_6",
+            "validation_mae_m": 0.36189544571096144
+          },
+          {
+            "candidate": "robust_trend_24",
+            "validation_mae_m": 0.3594032354989194
+          },
+          {
+            "candidate": "robust_trend_72",
+            "validation_mae_m": 0.3593231961919031
+          }
+        ],
+        "selected_candidate": "recent_median_change_6"
+      },
+      "test_metrics": {
+        "model": "phase2h_selected_baseline",
+        "candidate": "recent_median_change_6",
+        "mae_m": 0.1873960237659936,
+        "rmse_m": 8.72243554793679,
+        "median_absolute_error_m": 0.0,
+        "p90_absolute_error_m": 0.0009999999999763531,
+        "p95_absolute_error_m": 0.0010000000000331966,
+        "max_absolute_error_m": 408.00000000000006,
+        "test_count": 4376
+      }
+    },
+    "6h": {
+      "horizon": "6h",
+      "horizon_minutes": 360,
+      "pair_count": 27617,
+      "eligible_source_rows": 32584,
+      "split": {
+        "train_bounds": [
+          "2021-01-01T01:00:00",
+          "2024-03-12T04:30:00"
+        ],
+        "validation_bounds": [
+          "2024-03-12T05:30:00",
+          "2024-11-23T08:30:00"
+        ],
+        "test_bounds": [
+          "2024-11-23T03:30:00",
+          "2025-12-23T06:30:00"
+        ],
+        "train_count": 19327,
+        "validation_count": 4142,
+        "test_count": 4144
+      },
+      "hyperparameter_selection": {
+        "criterion": "minimum validation MAE",
+        "validation_mae_m": 0.577029575084495,
+        "validation_results": [
+          {
+            "candidate": "recent_median_change_6",
+            "validation_mae_m": 0.5895743602124495
+          },
+          {
+            "candidate": "recent_median_change_24",
+            "validation_mae_m": 0.5835733944954077
+          },
+          {
+            "candidate": "recent_median_change_72",
+            "validation_mae_m": 0.577029575084495
+          },
+          {
+            "candidate": "robust_trend_6",
+            "validation_mae_m": 0.6043712778485948
+          },
+          {
+            "candidate": "robust_trend_24",
+            "validation_mae_m": 0.5840634346293846
+          },
+          {
+            "candidate": "robust_trend_72",
+            "validation_mae_m": 0.5829611100983598
+          }
+        ],
+        "selected_candidate": "recent_median_change_72"
+      },
+      "test_metrics": {
+        "model": "phase2h_selected_baseline",
+        "candidate": "recent_median_change_72",
+        "mae_m": 0.19811546814671138,
+        "rmse_m": 8.963279012811025,
+        "median_absolute_error_m": 0.0009999999999763531,
+        "p90_absolute_error_m": 0.0010000000000331966,
+        "p95_absolute_error_m": 0.0020000000000095497,
+        "max_absolute_error_m": 408.00100000000003,
+        "test_count": 4144
+      }
+    },
+    "24h": {
+      "horizon": "24h",
+      "horizon_minutes": 1440,
+      "pair_count": 27056,
+      "eligible_source_rows": 32584,
+      "split": {
+        "train_bounds": [
+          "2021-01-01T01:00:00",
+          "2024-03-01T03:30:00"
+        ],
+        "validation_bounds": [
+          "2024-03-01T04:30:00",
+          "2024-11-13T10:30:00"
+        ],
+        "test_bounds": [
+          "2024-11-12T11:30:00",
+          "2025-12-23T06:30:00"
+        ],
+        "train_count": 18915,
+        "validation_count": 4058,
+        "test_count": 4059
+      },
+      "hyperparameter_selection": {
+        "criterion": "minimum validation MAE",
+        "validation_mae_m": 0.6989436914736312,
+        "validation_results": [
+          {
+            "candidate": "recent_median_change_6",
+            "validation_mae_m": 0.7472485214391302
+          },
+          {
+            "candidate": "recent_median_change_24",
+            "validation_mae_m": 0.7388914489896469
+          },
+          {
+            "candidate": "recent_median_change_72",
+            "validation_mae_m": 0.6989436914736312
+          },
+          {
+            "candidate": "robust_trend_6",
+            "validation_mae_m": 1.1897282280737778
+          },
+          {
+            "candidate": "robust_trend_24",
+            "validation_mae_m": 0.7294610202567964
+          },
+          {
+            "candidate": "robust_trend_72",
+            "validation_mae_m": 0.7081761940593108
+          }
+        ],
+        "selected_candidate": "recent_median_change_72"
+      },
+      "test_metrics": {
+        "model": "phase2h_selected_baseline",
+        "candidate": "recent_median_change_72",
+        "mae_m": 0.20196476964769408,
+        "rmse_m": 9.056635203099452,
+        "median_absolute_error_m": 0.0,
+        "p90_absolute_error_m": 0.0009999999999763531,
+        "p95_absolute_error_m": 0.0010000000000331966,
+        "max_absolute_error_m": 408.00000000000006,
+        "test_count": 4059
+      }
+    }
+  },
+  "fixed_baseline_metrics": {
+    "1h": {
+      "eligible_source_rows": 32584,
+      "pair_count": 29166,
+      "split": {
+        "train_bounds": [
+          "2021-01-01T01:00:00",
+          "2024-03-17T00:30:00"
+        ],
+        "validation_bounds": [
+          "2024-03-17T01:30:00",
+          "2024-11-27T13:30:00"
+        ],
+        "test_bounds": [
+          "2024-11-27T13:30:00",
+          "2025-12-23T06:30:00"
+        ]
+      },
+      "metrics": {
+        "train_count": 20415,
+        "validation_count": 4374,
+        "test_count": 4376,
+        "models": {
+          "persistence": {
+            "mae_m": 0.1873759140767801,
+            "rmse_m": 8.722435546043911,
+            "median_absolute_error_m": 0.0,
+            "p90_absolute_error_m": 0.0009999999999763531,
+            "p95_absolute_error_m": 0.0010000000000331966,
+            "max_absolute_error_m": 408.00000000000006
+          },
+          "random_forest": {
+            "mae_m": 0.2797971201135736,
+            "rmse_m": 6.873652068778823,
+            "median_absolute_error_m": 0.0003268840979755898,
+            "p90_absolute_error_m": 0.3643577241814775,
+            "p95_absolute_error_m": 0.7479858320717471,
+            "max_absolute_error_m": 408.00043456853365
+          },
+          "hist_gradient_boosting": {
+            "mae_m": 0.2179367659373266,
+            "rmse_m": 7.464156696754725,
+            "median_absolute_error_m": 0.03001541719165547,
+            "p90_absolute_error_m": 0.040611934198230455,
+            "p95_absolute_error_m": 0.06185568203475757,
+            "max_absolute_error_m": 408.022148496833
+          }
+        }
+      }
+    },
+    "6h": {
+      "eligible_source_rows": 32584,
+      "pair_count": 27617,
+      "split": {
+        "train_bounds": [
+          "2021-01-01T01:00:00",
+          "2024-03-12T04:30:00"
+        ],
+        "validation_bounds": [
+          "2024-03-12T05:30:00",
+          "2024-11-23T08:30:00"
+        ],
+        "test_bounds": [
+          "2024-11-23T03:30:00",
+          "2025-12-23T06:30:00"
+        ]
+      },
+      "metrics": {
+        "train_count": 19327,
+        "validation_count": 4142,
+        "test_count": 4144,
+        "models": {
+          "persistence": {
+            "mae_m": 0.19811462355211676,
+            "rmse_m": 8.963279012753814,
+            "median_absolute_error_m": 0.0009999999999763531,
+            "p90_absolute_error_m": 0.0010000000000331966,
+            "p95_absolute_error_m": 0.0020000000000095497,
+            "max_absolute_error_m": 408.00100000000003
+          },
+          "random_forest": {
+            "mae_m": 0.3988082690702301,
+            "rmse_m": 6.650258068784678,
+            "median_absolute_error_m": 0.0007560237330750399,
+            "p90_absolute_error_m": 0.21652636918093873,
+            "p95_absolute_error_m": 1.9802185033851494,
+            "max_absolute_error_m": 408.00104335742367
+          },
+          "hist_gradient_boosting": {
+            "mae_m": 0.5333657889671186,
+            "rmse_m": 7.226224488361294,
+            "median_absolute_error_m": 0.09364038231382991,
+            "p90_absolute_error_m": 0.4859121397271908,
+            "p95_absolute_error_m": 1.735335402597202,
+            "max_absolute_error_m": 408.13459400848535
+          }
+        }
+      }
+    },
+    "24h": {
+      "eligible_source_rows": 32584,
+      "pair_count": 27056,
+      "split": {
+        "train_bounds": [
+          "2021-01-01T01:00:00",
+          "2024-03-01T03:30:00"
+        ],
+        "validation_bounds": [
+          "2024-03-01T04:30:00",
+          "2024-11-13T10:30:00"
+        ],
+        "test_bounds": [
+          "2024-11-12T11:30:00",
+          "2025-12-23T06:30:00"
+        ]
+      },
+      "metrics": {
+        "train_count": 18915,
+        "validation_count": 4058,
+        "test_count": 4059,
+        "models": {
+          "persistence": {
+            "mae_m": 0.20196476964769408,
+            "rmse_m": 9.056635203099452,
+            "median_absolute_error_m": 0.0,
+            "p90_absolute_error_m": 0.0009999999999763531,
+            "p95_absolute_error_m": 0.0010000000000331966,
+            "max_absolute_error_m": 408.00000000000006
+          },
+          "random_forest": {
+            "mae_m": 0.2625538968694722,
+            "rmse_m": 7.119466705982107,
+            "median_absolute_error_m": 0.0013877291727016385,
+            "p90_absolute_error_m": 0.06732571322175125,
+            "p95_absolute_error_m": 0.2660176943303424,
+            "max_absolute_error_m": 407.98454150462356
+          },
+          "hist_gradient_boosting": {
+            "mae_m": 0.5978772764517162,
+            "rmse_m": 6.665710555545942,
+            "median_absolute_error_m": 0.12371760582629723,
+            "p90_absolute_error_m": 0.7778006097653273,
+            "p95_absolute_error_m": 2.3654213600866507,
+            "max_absolute_error_m": 407.76400863740065
+          }
+        }
+      }
+    }
+  }
+}

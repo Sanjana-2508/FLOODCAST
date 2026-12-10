@@ -71,6 +71,9 @@ def station_observations(
         "station_id": station_id,
         "dataset_period": "2021-2025",
         "data_source": "CWC",
+        "measurement_convention": "unknown",
+        "measurement_convention_status": "unverified",
+        "validated_for_flood_decisions": False,
         **result,
     }
 
@@ -110,6 +113,9 @@ def latest_station_observation(station_id: str):
         "freshness": freshness,
         "live_data": live_data,
         "latest_observation": latest_observation,
+        "measurement_convention": "unknown",
+        "measurement_convention_status": "unverified",
+        "validated_for_flood_decisions": False,
         "stale_after_days": 30,
         "stale_rule": "stale when latest observation timestamp is older than 30 calendar days",
         "data_classification": (

@@ -3,6 +3,7 @@ from .india_hydrology_service import (
     get_indian_station,
     get_latest_station_observation,
     get_historical_data_status,
+    classify_cwc_reading,
 )
 from .india_weather_service import get_india_weather
 
@@ -23,6 +24,11 @@ def get_station_monitoring(station_id: str):
     status = get_historical_data_status(
         observation["timestamp"] if observation else None
     )
+    reading_quality = classify_cwc_reading(
+        raw_reading=observation.get("raw_reading") if observation else None,
+        numeric_reading=observation.get("numeric_reading") if observation else None,
+        quality_flag=observation.get("quality_flag") if observation else None,
+    )
 
     return {
         "station": station,
@@ -40,6 +46,7 @@ def get_station_monitoring(station_id: str):
             "latest_observation": status["latest_observation"],
             "stale_after_days": 30,
             "stale_rule": "stale when latest observation timestamp is older than 30 calendar days",
+            **reading_quality,
         },
         "weather": weather,
         "monitoring_note": (
