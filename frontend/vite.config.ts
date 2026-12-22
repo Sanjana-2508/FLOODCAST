@@ -10,4 +10,25 @@ export default defineConfig({
     react(),
     vitePluginCesium(),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        manualChunks(id: string) {
+          if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/')) {
+            return 'react-vendor'
+          }
+          if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-') || id.includes('node_modules/victory-vendor')) {
+            return 'charts-vendor'
+          }
+          if (id.includes('node_modules/framer-motion')) {
+            return 'motion-vendor'
+          }
+          if (id.includes('node_modules/lucide-react')) {
+            return 'icons-vendor'
+          }
+          return undefined
+        },
+      },
+    },
+  },
 })

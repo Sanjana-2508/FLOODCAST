@@ -7,6 +7,9 @@ from .routers import india_hydrology
 from .routers import karnataka_discharge
 from .routers import basins
 from .routers import india_weather
+from .routers import pachegaon_experimental
+from .routers import pachegaon_rainfall
+from .routers import exploration
 
 app = FastAPI(
     title="FLOODCAST API",
@@ -39,6 +42,9 @@ app.include_router(india_hydrology.router)
 app.include_router(karnataka_discharge.router)
 app.include_router(basins.router)
 app.include_router(india_weather.router)
+app.include_router(pachegaon_experimental.router)
+app.include_router(pachegaon_rainfall.router)
+app.include_router(exploration.router)
 
 # Root endpoint
 @app.get("/")

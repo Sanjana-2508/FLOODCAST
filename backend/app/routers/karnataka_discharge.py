@@ -39,32 +39,10 @@ def list_discharge_stations(
     }
 
 
-@router.get("/stations/{station_id}")
-def discharge_station_details(station_id: str):
-    station = get_discharge_station(station_id)
-
-    if station is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Discharge station not found.",
-        )
-    status = get_discharge_station_status(station_id)
-    return {
-        **station,
-        "data_type": status["data_type"],
-        "freshness": status["freshness"],
-        "live_data": status["live_data"],
-        "latest_observation": status["latest_observation"],
-        "availability": "station_metadata_available",
-        "station_metadata": status["station_metadata"],
-        "observation_availability": status["observation_availability"],
-        "stale_after_days": status["stale_after_days"],
-        "stale_rule": status["stale_rule"],
-    }
-
 @router.get("/stations/{station_id:path}/weather")
 def discharge_station_weather(station_id: str):
-    station = get_discharge_station(station_id)
+    normalized_id = station_id.removeprefix("KWD:").strip()
+    station = get_discharge_station(normalized_id)
 
     if station is None:
         raise HTTPException(
@@ -78,7 +56,7 @@ def discharge_station_weather(station_id: str):
     )
 
     return {
-        "station_id": station_id,
+        "station_id": normalized_id,
         "data_source": "Open-Meteo",
         "data_classification": (
             "Provider-modelled weather estimates; "
@@ -87,7 +65,8 @@ def discharge_station_weather(station_id: str):
         "weather": weather,
     }
 
-@router.get("/stations/{station_id}/observations")
+
+@router.get("/stations/{station_id:path}/observations")
 def station_discharge_observations(
     station_id: str,
     start_date: date | None = None,
@@ -101,8 +80,9 @@ def station_discharge_observations(
             detail="Start date cannot be after end date.",
         )
 
+    normalized_id = station_id.removeprefix("KWD:").strip()
     result = get_discharge_observations(
-        station_id,
+        normalized_id,
         start_date,
         end_date,
         limit,
@@ -116,11 +96,39 @@ def station_discharge_observations(
         )
 
     return {
-        "station_id": station_id,
+        "station_id": normalized_id,
         "measurement": "River water discharge",
         "unit": "m3/sec",
         "data_source": "Karnataka Water Department",
         **result,
+    }
+
+
+@router.get("/stations/{station_id:path}")
+def discharge_station_details(station_id: str):
+    normalized_id = station_id.removeprefix("KWD:").strip()
+    station = get_discharge_station(normalized_id)
+
+    if station is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Discharge station not found.",
+        )
+    status = get_discharge_station_status(normalized_id)
+    return {
+        **station,
+        "data_type": status["data_type"],
+        "freshness": status["freshness"],
+        "live_data": status["live_data"],
+        "latest_observation": status["latest_observation"],
+        "latest_value": status["latest_value"],
+        "latest_quality_flag": status["latest_quality_flag"],
+        "unit": status["unit"],
+        "availability": "station_metadata_available",
+        "station_metadata": status["station_metadata"],
+        "observation_availability": status["observation_availability"],
+        "stale_after_days": status["stale_after_days"],
+        "stale_rule": status["stale_rule"],
     }
 
 

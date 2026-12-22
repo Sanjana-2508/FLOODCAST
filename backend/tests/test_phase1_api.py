@@ -261,7 +261,7 @@ class Phase1StatusTests(unittest.TestCase):
         self.assertIn("actual_period.end", summary["dataset_period_note"])
         self.assertEqual(
             summary["data_type"],
-            "Historical hourly water-level telemetry",
+            "Historical multi-agency water-level and discharge observations",
         )
         self.assertEqual(
             summary["observation_type"],
@@ -352,6 +352,18 @@ class Phase1PredictionTests(unittest.TestCase):
             get_predictions()
 
         self.assertEqual(context.exception.status_code, 503)
+
+    def test_prediction_status_endpoint_reports_gate_without_503_error(self):
+        client = TestClient(app)
+        response = client.get("/api/predictions/status")
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["http_gate_status"], 503)
+        self.assertFalse(payload["operational_warnings_available"])
+        self.assertTrue(payload["experimental_simulator_available"])
+        self.assertEqual(payload["status"], "gated_unvalidated")
+        self.assertFalse(payload["live_data"])
 
 
 if __name__ == "__main__":

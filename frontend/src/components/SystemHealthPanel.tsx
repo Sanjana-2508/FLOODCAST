@@ -1,4 +1,4 @@
-
+import { memo } from 'react'
 import {
   Activity,
   CheckCircle2,
@@ -8,44 +8,100 @@ import {
   BrainCircuit,
 } from 'lucide-react'
 
+import type { ProductionPredictionGateStatus } from '../services/indiaHydrologyApi'
+
 interface SystemHealthPanelProps {
   backendStatus: 'checking' | 'connected' | 'offline'
+  predictionGate?: ProductionPredictionGateStatus | null
+  stationsCount?: number
 }
 
-export default function SystemHealthPanel({
+function SystemHealthPanel({
   backendStatus,
+  predictionGate = null,
+  stationsCount = 0,
 }: SystemHealthPanelProps) {
+  const predictionGated = Boolean(
+    predictionGate && !predictionGate.operational_warnings_available,
+  )
+
   const items = [
     {
-      label: 'Frontend dashboard',
-      detail: 'Application interface loaded',
-      status: 'connected',
+      label: 'Backend connectivity',
+      detail:
+        backendStatus === 'connected'
+          ? 'FastAPI hydrological, basin & rainfall APIs responding'
+          : backendStatus === 'checking'
+            ? 'Checking server connection'
+            : 'Backend server unreachable',
+      status: backendStatus,
+      statusLabel:
+        backendStatus === 'connected'
+          ? 'Connected'
+          : backendStatus === 'checking'
+            ? 'Checking'
+            : 'Offline',
+      isGate: false,
       icon: Activity,
     },
     {
-      label: 'Backend API',
+      label: 'Historical observations',
       detail:
-        backendStatus === 'connected'
-          ? 'Health endpoint responding'
-          : backendStatus === 'checking'
-            ? 'Checking server connection'
-            : 'Server unavailable',
-      status: backendStatus,
+        stationsCount > 0
+          ? `${stationsCount} CWC & KWD stations + IMD 0.25° gridded rainfall`
+          : backendStatus === 'offline'
+            ? 'Dataset catalogue unreachable'
+            : 'Loading CWC, KWD & IMD catalogues',
+      status:
+        stationsCount > 0
+          ? ('connected' as const)
+          : backendStatus === 'offline'
+            ? ('offline' as const)
+            : ('checking' as const),
+      statusLabel:
+        stationsCount > 0
+          ? 'Loaded'
+          : backendStatus === 'offline'
+            ? 'Offline'
+            : 'Loading',
+      isGate: false,
       icon: Database,
     },
     {
-      label: 'ML prediction model',
-      detail: 'Prediction integration pending',
-      status: 'pending',
+      label: 'Scenario analysis',
+      detail:
+        backendStatus === 'connected'
+          ? 'Experimental flood scenario simulator ready'
+          : 'Requires backend connection',
+      status:
+        backendStatus === 'connected'
+          ? ('connected' as const)
+          : backendStatus === 'checking'
+            ? ('checking' as const)
+            : ('offline' as const),
+      statusLabel: backendStatus === 'connected' ? 'Active' : backendStatus === 'checking' ? 'Checking' : 'Offline',
+      isGate: false,
       icon: BrainCircuit,
     },
     {
-      label: 'Real-time datasets',
-      detail: 'Rainfall and discharge data pending',
-      status: 'pending',
-      icon: Database,
+      label: 'Forecast status',
+      detail: predictionGate
+        ? 'Research preview · official flood warnings pending validation'
+        : 'Checking forecast availability',
+      status: predictionGated
+        ? ('checking' as const)
+        : predictionGate
+          ? ('connected' as const)
+          : ('checking' as const),
+      statusLabel: predictionGated
+        ? 'Research preview'
+        : predictionGate
+          ? 'Active'
+          : 'Checking',
+      isGate: predictionGated,
+      icon: BrainCircuit,
     },
-  ] as const
+  ]
 
   return (
     <section className="system-health-panel">
@@ -74,26 +130,37 @@ export default function SystemHealthPanel({
                 <small>{item.detail}</small>
               </div>
 
-              <span className={`health-status ${item.status}`}>
+              <span
+                className={`health-status ${item.status}`}
+                style={
+                  item.isGate
+                    ? {
+                        color: '#e6bd75',
+                        background: 'rgba(230,189,117,0.12)',
+                        border: '1px solid rgba(230,189,117,0.3)',
+                      }
+                    : undefined
+                }
+              >
                 {item.status === 'connected' ? (
                   <>
                     <CheckCircle2 size={13} />
-                    Connected
+                    {item.statusLabel}
+                  </>
+                ) : item.isGate ? (
+                  <>
+                    <AlertCircle size={13} />
+                    {item.statusLabel}
                   </>
                 ) : item.status === 'checking' ? (
                   <>
                     <Clock size={13} />
-                    Checking
-                  </>
-                ) : item.status === 'offline' ? (
-                  <>
-                    <AlertCircle size={13} />
-                    Offline
+                    {item.statusLabel}
                   </>
                 ) : (
                   <>
-                    <Clock size={13} />
-                    Pending
+                    <AlertCircle size={13} />
+                    {item.statusLabel}
                   </>
                 )}
               </span>
@@ -103,9 +170,11 @@ export default function SystemHealthPanel({
       </div>
 
       <p className="system-health-note">
-        System connectivity is separate from model readiness.
-        Pending integrations are not represented as live services.
+        Official operational flood warnings are not enabled pending scientific validation.
+        Historical agency observations and experimental scenarios remain available.
       </p>
     </section>
   )
 }
+
+export default memo(SystemHealthPanel)

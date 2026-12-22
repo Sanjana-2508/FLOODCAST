@@ -9,6 +9,27 @@ router = APIRouter(
 )
 
 
+@router.get("/status")
+def get_prediction_status():
+    """Return machine-readable status of operational flood warnings without failing."""
+
+    return {
+        "endpoint": "/api/predictions/",
+        "http_gate_status": 503,
+        "operational_warnings_available": False,
+        "experimental_simulator_available": True,
+        "status": "gated_unvalidated",
+        "data_type": "synthetic_development",
+        "freshness": "unavailable",
+        "live_data": False,
+        "message": (
+            "Operational flood warnings are gated until CWC measurement "
+            "conventions and validated Indian flood-warning thresholds are available. "
+            "Experimental scenario simulations remain active independently."
+        ),
+    }
+
+
 @router.get("/")
 def get_predictions(
     station_id: str = None,

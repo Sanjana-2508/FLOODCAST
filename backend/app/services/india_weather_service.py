@@ -85,13 +85,14 @@ def get_india_weather(latitude: float, longitude: float):
                 break
 
     def rainfall_total(hours):
-        values = rainfall_values[
-            max(0, cutoff_index - hours + 1):cutoff_index + 1
+        values = [
+            float(v)
+            for v in rainfall_values[max(0, cutoff_index - hours + 1):cutoff_index + 1]
+            if isinstance(v, (int, float)) and not isinstance(v, bool)
         ]
-        return round(
-            sum(v for v in values if isinstance(v, (int, float))),
-            2,
-        )
+        if not values:
+            return None
+        return round(sum(values), 2)
 
     rainfall_accumulation = {
         "last_6_hours_mm": (

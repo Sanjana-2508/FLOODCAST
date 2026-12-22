@@ -4,6 +4,8 @@ from datetime import date
 from fastapi import APIRouter, HTTPException, Query
 
 from ..services.india_hydrology_service import (
+    TIMESTAMP_TIMEZONE_NOTE,
+    TIMESTAMP_TIMEZONE_STATUS,
     get_all_indian_stations,
     get_indian_station,
     get_station_observations,
@@ -28,18 +30,27 @@ def india_data_summary():
 def list_indian_stations(
     state: str | None = None,
     river: str | None = None,
+    basin: str | None = None,
+    source_type: str | None = None,
+    measurement_type: str | None = None,
 ):
-    stations = get_all_indian_stations(state, river)
+    stations = get_all_indian_stations(
+        state=state,
+        river=river,
+        basin=basin,
+        source_type=source_type,
+        measurement_type=measurement_type,
+    )
 
     return {
         "total": len(stations),
-        "data_source": "CWC",
+        "data_source": "CWC & NWIC Official State Partners",
         "dataset_period": "2021-2025",
         "stations": stations,
     }
 
 
-@router.get("/stations/{station_id}/observations")
+@router.get("/stations/{station_id:path}/observations")
 def station_observations(
     station_id: str,
     start_date: date | None = None,
@@ -53,8 +64,10 @@ def station_observations(
             detail="Start date cannot be after end date.",
         )
 
+    normalized_id = station_id.removeprefix("CWC:").strip()
+    station = get_indian_station(normalized_id)
     result = get_station_observations(
-        station_id=station_id,
+        station_id=normalized_id,
         start_date=start_date,
         end_date=end_date,
         limit=limit,
@@ -68,18 +81,23 @@ def station_observations(
         )
 
     return {
-        "station_id": station_id,
+        "station_id": normalized_id,
         "dataset_period": "2021-2025",
-        "data_source": "CWC",
+        "data_source": station.get("agency", "CWC") if station else "CWC",
+        "source_type": station.get("source_type", "CWC") if station else "CWC",
+        "measurement_type": station.get("measurement_type", "WATER_LEVEL") if station else "WATER_LEVEL",
+        "unit": station.get("unit", "m") if station else "m",
         "measurement_convention": "unknown",
         "measurement_convention_status": "unverified",
         "validated_for_flood_decisions": False,
         **result,
     }
 
-@router.get("/stations/{station_id}/latest")
+
+@router.get("/stations/{station_id:path}/latest")
 def latest_station_observation(station_id: str):
-    station = get_indian_station(station_id)
+    normalized_id = station_id.removeprefix("CWC:").strip()
+    station = get_indian_station(normalized_id)
 
     if station is None:
         raise HTTPException(
@@ -87,7 +105,7 @@ def latest_station_observation(station_id: str):
             detail="Indian hydrology station not found.",
         )
 
-    observation = get_latest_station_observation(station_id)
+    observation = get_latest_station_observation(normalized_id)
     if observation is None:
         data_type = "historical_observation"
         freshness = "unavailable"
@@ -106,13 +124,19 @@ def latest_station_observation(station_id: str):
         latest_observation = status["latest_observation"]
 
     return {
-        "station_id": station_id,
-        "data_source": "CWC",
+        "station_id": normalized_id,
+        "data_source": station.get("agency", "CWC"),
+        "source_type": station.get("source_type", "CWC"),
+        "measurement_type": station.get("measurement_type", "WATER_LEVEL"),
+        "unit": station.get("unit", "m"),
         "dataset_period": "2021-2025",
         "data_type": data_type,
         "freshness": freshness,
         "live_data": live_data,
         "latest_observation": latest_observation,
+        "observation_availability": "available" if observation is not None else "unavailable",
+        "timestamp_timezone_status": TIMESTAMP_TIMEZONE_STATUS,
+        "timestamp_timezone_note": TIMESTAMP_TIMEZONE_NOTE,
         "measurement_convention": "unknown",
         "measurement_convention_status": "unverified",
         "validated_for_flood_decisions": False,
@@ -126,9 +150,11 @@ def latest_station_observation(station_id: str):
         "observation": observation,
     }
 
-@router.get("/stations/{station_id}/monitoring")
+
+@router.get("/stations/{station_id:path}/monitoring")
 def station_monitoring(station_id: str):
-    result = get_station_monitoring(station_id)
+    normalized_id = station_id.removeprefix("CWC:").strip()
+    result = get_station_monitoring(normalized_id)
 
     if result is None:
         raise HTTPException(
@@ -138,9 +164,11 @@ def station_monitoring(station_id: str):
 
     return result
 
-@router.get("/stations/{station_id}")
+
+@router.get("/stations/{station_id:path}")
 def station_details(station_id: str):
-    station = get_indian_station(station_id)
+    normalized_id = station_id.removeprefix("CWC:").strip()
+    station = get_indian_station(normalized_id)
 
     if station is None:
         raise HTTPException(
